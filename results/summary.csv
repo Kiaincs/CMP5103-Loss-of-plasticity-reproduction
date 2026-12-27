@@ -1,0 +1,13 @@
+measure,setting,method,first10_mean,first10_sd,last10_mean,last10_sd,change_mean,change_sd
+accuracy,100% shuffled,backprop,84.839,0.0966,75.5237,1.0628,-9.3153,1.0214
+accuracy,100% shuffled,cbp,85.6487,0.0363,85.384,0.0841,-0.2647,0.0607
+accuracy,50% shuffled,backprop,90.665,0.0284,95.3283,0.1635,4.6633,0.1452
+accuracy,50% shuffled,cbp,90.5287,0.0779,94.879,0.2335,4.3503,0.1648
+accuracy,10% shuffled,backprop,93.798,0.0398,98.825,0.0306,5.027,0.0171
+accuracy,10% shuffled,cbp,93.6663,0.125,98.716,0.0802,5.0497,0.1745
+dead_percent,100% shuffled,backprop,1.9333,0.0,15.6333,0.0,13.7,0.0
+dead_percent,100% shuffled,cbp,0.4333,0.0,0.1667,0.0,-0.2667,0.0
+weight_size,100% shuffled,backprop,0.0759,0.0,0.148,0.0,0.0721,0.0
+weight_size,100% shuffled,cbp,0.0604,0.0,0.06,0.0,-0.0004,0.0
+effective_rank,100% shuffled,backprop,47.0472,0.0,28.7136,0.0,-18.3336,0.0
+effective_rank,100% shuffled,cbp,52.9195,0.0,50.7395,0.0,-2.18,0.0

@@ -29,7 +29,7 @@ drive.mount("/content/drive")
 !git clone https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction
 %cd CMP5103-Loss-of-plasticity-reproduction
 !python src/backprop_runs.py          # about 2.5 hours
-!python src/cbp_runs.py               # about 4.5 hours
+!python src/cbp_runs.py               # about 5.5 hours
 !python src/diagnostics.py backprop   # about 45 minutes
 !python src/diagnostics.py cbp        # about 1 hour
 ```

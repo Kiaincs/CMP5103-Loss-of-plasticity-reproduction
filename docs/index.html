@@ -75,7 +75,7 @@
 h2.title.is-3{margin-bottom:1.2rem!important}}
 @media screen and (min-width:900px){.column.is-four-fifths.wide{width:100%}
 .page figure.beside{float:right;width:46%;margin:.3rem 0 1rem 1.6rem}.page h3{clear:right}}
-@media print{.print-only{display:block}}
+@media print{@page{size:A4;margin:14mm 13mm}.print-only{display:block}.footer{padding:0!important;background:none!important;border:0!important}.footer p{font-size:8.5pt!important;line-height:1.4}.footer .column.is-8{width:100%!important}.refs li{font-size:10pt!important}}
 </style>
 <script defer src="static/js/fontawesome.all.min.js"></script>
 <script defer src="static/js/digit.js"></script>
@@ -89,7 +89,7 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <section class="hero"><div class="hero-body"><div class="container is-max-desktop has-text-centered">
 <h1 class="title is-1 publication-title">Can a network keep learning?</h1>
 <p class="is-size-5" style="margin-bottom:1rem">A small-scale reproduction of <em>Loss of Plasticity in Deep Continual Learning</em> (Dohare et al., Nature 2024)</p>
-<div class="is-size-5 publication-authors"><span class="author-block"><strong><span class="pending">[Your full name]</span></strong></span></div>
+<div class="is-size-5 publication-authors"><span class="author-block"><strong>Hamidreza Kiamehr</strong></span></div>
 <div class="is-size-5 publication-authors"><span class="author-block">Bahçeşehir University<br>CMP5103 Artificial Intelligence, Fall 2026</span></div>
 <p>Code: <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction">https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction</a></p>
 <p class="print-only">Report page: <a href="https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/">https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/</a></p>
@@ -105,7 +105,15 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
 <h2 id="s1" class="title is-3 has-text-centered">1. Summary and scorecard</h2>
 <div class="content page">
-<p><span class="pending">Written when the runs finish: three sentences and the table of claims.</span></p>
+<p>Dohare et al. (2024) show that a neural network trained on one task after another slowly loses its ability to learn new tasks, and that renewing a few little-used units prevents this. I reproduced this effect on Online Permuted MNIST with a small network, 100 tasks and three seeds: normal backpropagation fell from 84.8% to 75.5% online accuracy, while continual backpropagation stayed at about 85%. In my extension, where each task shuffles only 10% or 50% of the pixels, accuracy went up instead of down and continual backpropagation gave no benefit.</p>
+<table>
+<tr><th>Claim from the paper</th><th>What I measured (first 10 → last 10 tasks)</th><th>Verdict</th></tr>
+<tr><td>1. Normal backpropagation loses online accuracy over many tasks</td><td>84.8% → 75.5%</td><td><span class="yes">Reproduced</span></td></tr>
+<tr><td>2. Continual backpropagation does not</td><td>85.6% → 85.4%</td><td><span class="yes">Reproduced</span></td></tr>
+<tr><td>3. With normal backpropagation, dead units and weight size rise and effective rank falls</td><td>Dead units 1.9% → 15.6%, weights 0.076 → 0.148, rank 47 → 29</td><td><span class="yes">Reproduced</span> <span class="pending">(measured with 1 seed so far, two more are running)</span></td></tr>
+<tr><td>4. Continual backpropagation keeps almost no dead units, smaller weights and a higher rank</td><td>Dead units 0.2%, weights 0.060, rank 51 at the end</td><td><span class="yes">Reproduced</span> <span class="pending">(measured with 1 seed so far, two more are running)</span></td></tr>
+</table>
+<p>"Reproduced" means the same direction and pattern at a smaller scale, not the same numbers. Claims 3 and 4 are measured over 60 tasks.</p>
 
 </div>
 </div></div></div>
@@ -247,6 +255,7 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <tr><td>Replacement rate ρ</td><td>10<sup>−4</sup></td><td>10<sup>−4</sup>, 10<sup>−5</sup> and 10<sup>−6</sup></td></tr>
 <tr><td>Score decay</td><td>0.99</td><td>0.99</td></tr>
 <tr><td>Maturity threshold</td><td>100</td><td>I did not find a value stated for this experiment</td></tr>
+<tr><td>Measurements inside the network</td><td>before each of the first 60 tasks</td><td>before each of 800 tasks</td></tr>
 <tr><td>Repeats (seeds)</td><td>3</td><td>30 for the main curves</td></tr>
 </table>
 <p>The experiment is scaled down so that it runs on a free Colab CPU. The paper supports this choice: it reports that loss of plasticity is strongest in the smaller networks and that it is still there when a task has only 10,000 pictures.</p>
@@ -271,7 +280,32 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
 <h2 id="s4" class="title is-3 has-text-centered">4. Results</h2>
 <div class="content page">
-<p><span class="pending">Written when the runs finish: the main plot, the measurements inside the network, and my numbers next to the paper.</span></p>
+<h3>Normal training gets worse, continual backpropagation does not</h3>
+<figure class="screen-only"><div id="result-chart"><div class="buttons"><button type="button" class="button" data-percent="100" aria-pressed="true">100% shuffled (as in the paper)</button><button type="button" class="button" data-percent="50" aria-pressed="false">50%</button><button type="button" class="button" data-percent="10" aria-pressed="false">10%</button></div><svg viewBox="0 0 760 360" role="img" aria-label="Online accuracy over 100 tasks for both methods"></svg><p class="chart-tip">Move over the chart to read the values.</p></div><figcaption>Figure 6. Online accuracy over 100 tasks. Lines are the mean of 3 seeds, averaged over 5 tasks, and bands are ± 1 standard deviation. The other two buttons show my extension (Section 5).</figcaption></figure>
+<figure class="print-only"><img src="static/images/main_result.png" alt="Normal backpropagation falls from 85 to 75 percent over 100 tasks while continual backpropagation stays level"><figcaption>Figure 6. Online accuracy over 100 tasks with all pixels shuffled. Lines are the mean of 3 seeds, averaged over 5 tasks, and bands are ± 1 standard deviation.</figcaption></figure>
+<p>On the first task both methods score about 85%. After that they separate. Normal backpropagation loses 9.3 points, although no task is harder than the first. Continual backpropagation changes by only −0.3 points. In the last 10 tasks it is 9.9 points ahead, and it is ahead in every seed.</p>
+<p>The spread is also informative. In the last 10 tasks the three normal networks differ more (75.5 ± 1.1%) than the three continual ones (85.4 ± 0.1%). How much plasticity a network loses depends partly on luck.</p>
+
+<h3>What happens inside the network</h3>
+<figure><img src="static/images/diagnostics.png" alt="Dead units, weight size and effective rank over 60 tasks for both methods"><figcaption>Figure 7. Three measurements before each task, over 60 tasks. A unit counts as dead if it outputs 0 for all of 2,000 pictures from the coming task. <span class="pending">(measured with 1 seed so far, two more are running)</span></figcaption></figure>
+<table>
+<tr><th>Tasks 51 to 60</th><th>Normal backprop</th><th>Continual backprop</th></tr>
+<tr><td>Dead units</td><td>15.6%</td><td>0.2%</td></tr>
+<tr><td>Average weight size</td><td>0.148</td><td>0.060</td></tr>
+<tr><td>Effective rank (highest possible: 100)</td><td>28.7</td><td>50.7</td></tr>
+</table>
+<p>All three symptoms from Section 2 appear with normal training, and continual backpropagation avoids them. These measurements move together with accuracy, but they do not prove which one causes the loss.</p>
+
+<h3>My numbers next to the paper's</h3>
+<p>The paper gives these results as plots, so its values below are read from Extended Data Figs. 3 and 4 and are approximate.</p>
+<table>
+<tr><th>Measurement</th><th>This project</th><th>Paper</th></tr>
+<tr><td>Normal backprop, 100 units per layer</td><td>84.8% → 75.5% in 100 tasks of 10,000 pictures</td><td>about 93% → 88% in 130 tasks of 60,000 pictures</td></tr>
+<tr><td>Normal backprop, 10,000 pictures per task</td><td>the same run, with 100 units</td><td>about 88.5% → 85% in 1,000 tasks, with 2,000 units</td></tr>
+<tr><td>Continual backprop</td><td>stays at about 85%</td><td>stays at about 95%</td></tr>
+<tr><td>Dead units, normal backprop, step size 0.01</td><td>16% after 60 tasks</td><td>about 15% after 100 tasks, about 25% after 800</td></tr>
+<tr><td>Dead units, continual backprop</td><td>0.2%</td><td>about 1%</td></tr>
+</table>
 
 </div>
 </div></div></div>
@@ -284,7 +318,20 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <p>In the paper, a new task always moves <em>all</em> pixels. The authors vary how <em>often</em> the pixels are shuffled, but in its MNIST experiments I found no test of how <em>much</em> is shuffled. Real changes are often partial, so I asked: does a network also lose plasticity when each new task changes only 10% or 50% of the picture?</p>
 <p>Each task starts from the original picture and shuffles a random 10%, 50% or 100% of the pixel positions. Everything else stays the same.</p>
 <p><strong>What one would expect:</strong> if change itself causes the damage, a smaller change should cause a smaller loss, and continual backpropagation should help less.</p>
-<p><span class="pending">Written when the runs finish: the three plots and what they show.</span></p>
+<figure><img src="static/images/extension.png" alt="Accuracy over 100 tasks when 10, 50 and 100 percent of the pixels are shuffled"><figcaption>Figure 8. The same experiment with three amounts of change. Mean of 3 seeds, ± 1 standard deviation.</figcaption></figure>
+<table>
+<tr><th>Pixels shuffled</th><th>Method</th><th>First 10 tasks</th><th>Last 10 tasks</th></tr>
+<tr><td>10%</td><td>Normal</td><td>93.8 ± 0.0%</td><td>98.8 ± 0.0%</td></tr>
+<tr><td>10%</td><td>Continual</td><td>93.7 ± 0.1%</td><td>98.7 ± 0.1%</td></tr>
+<tr><td>50%</td><td>Normal</td><td>90.7 ± 0.0%</td><td>95.3 ± 0.2%</td></tr>
+<tr><td>50%</td><td>Continual</td><td>90.5 ± 0.1%</td><td>94.9 ± 0.2%</td></tr>
+<tr><td>100%</td><td>Normal</td><td>84.8 ± 0.1%</td><td>75.5 ± 1.1%</td></tr>
+<tr><td>100%</td><td>Continual</td><td>85.6 ± 0.0%</td><td>85.4 ± 0.1%</td></tr>
+</table>
+<p><strong>What I found:</strong> the loss did not just become smaller. It turned into a gain. With 50% of the pixels shuffled, normal backpropagation <em>improves</em> from 90.7% to 95.3%, and with 10% it reaches 98.8%.</p>
+<p><strong>Why:</strong> every task starts from the original picture, so with a 50% shuffle about half of the pixels stay in their usual place. What the network learned before is still useful, and it can improve on it with every task. With a 100% shuffle nothing carries over, and each task starts again from whatever state the last one left behind.</p>
+<p><strong>Continual backpropagation did not help here.</strong> It ended 0.4 points lower at 50% and 0.1 points lower at 10%, in all three seeds. The difference is small. A likely reason is that replacing units also throws away a little useful knowledge, and here old knowledge is worth keeping.</p>
+<p><strong>What this does not prove:</strong> rising accuracy does not mean that the network kept its full plasticity. Reused knowledge could hide some damage. The same 60,000 pictures also return in later tasks, so with a small shuffle the network may partly remember them. A good next test would be to train on 100 partly shuffled tasks and then give the network one fully shuffled task.</p>
 
 </div>
 </div></div></div>
@@ -294,7 +341,16 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
 <h2 id="s6" class="title is-3 has-text-centered">6. Discussion</h2>
 <div class="content page">
-<p><span class="pending">Written when the runs finish: why the numbers differ from the paper, what was hard, and the compute used.</span></p>
+<p><strong>What was reproduced.</strong> All four claims hold at this small scale. The fall is clear in every seed, and continual backpropagation removes almost all of it with a small addition to normal training.</p>
+<p><strong>Why my numbers differ from the paper.</strong> My accuracy is about 10 points lower, probably mainly because the network sees 10,000 pictures per task instead of 60,000. Online accuracy counts every early mistake, so a short task gives a lower score. The paper's own 10,000-picture test also starts lower, at about 88.5%. My network also gets worse in fewer tasks. This fits the paper, where both a small network and the step size of 0.01 lose plasticity faster.</p>
+<p><strong>What was hard.</strong></p>
+<ul>
+<li>The method needs details that the paper does not give for this experiment, such as the maturity threshold and what to do with the bias (Section 3).</li>
+<li>The network learns from one picture at a time, so a GPU does not help much and the runs take hours. Free Colab allowed only one active notebook, so I moved the runs into scripts that work in the background.</li>
+<li>My internet connection broke during the runs. Saving the result after every task to Google Drive kept the finished work safe.</li>
+</ul>
+<p><strong>Limits.</strong> I used one network size, one step size, one replacement rate and three seeds. I did not tune continual backpropagation, and I did not compare it with simpler fixes from the paper such as L2 regularization or Shrink and Perturb. Every score is online accuracy on the training pictures, as in the paper, and not accuracy on a separate test set.</p>
+<p><strong>Compute.</strong> Everything ran on the CPU of a free Google Colab machine. The 18 main runs and the extra measurements took about 10 hours of processor time in total, on two cores.</p>
 
 </div>
 </div></div></div>
@@ -311,7 +367,7 @@ drive.mount("/content/drive")
 !git clone https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction
 %cd CMP5103-Loss-of-plasticity-reproduction
 !python src/backprop_runs.py          # about 2.5 hours
-!python src/cbp_runs.py               # about 4.5 hours
+!python src/cbp_runs.py               # about 5.5 hours
 !python src/diagnostics.py backprop   # about 45 minutes
 !python src/diagnostics.py cbp        # about 1 hour</code></pre>
 <p>The result files used on this page are already in the <code>results</code> folder. This command redraws every figure and writes every number to <code>results/summary.csv</code> in about a minute:</p>

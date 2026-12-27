@@ -27,12 +27,19 @@ def save(name):
 
 
 def read(name, column="accuracy"):
-    """Returns one list of values per seed."""
+    """Returns one list of values per seed (only the seeds that have a result file)."""
     runs = []
     for seed in [0, 1, 2]:
+        if not os.path.exists(f"results/{name}_seed{seed}.csv"):
+            continue
         with open(f"results/{name}_seed{seed}.csv") as file:
             runs.append([float(row[column]) for row in csv.DictReader(file)])
     return runs
+
+
+def spread_of(values):
+    """Standard deviation, or 0 if there is only one seed."""
+    return statistics.stdev(values) if len(values) > 1 else 0.0
 
 
 def bins(run, size):
@@ -43,7 +50,7 @@ def draw(ax, runs, color, label, size=5):
     """Mean line over seeds, with a band of one standard deviation."""
     binned = [bins(run, size) for run in runs]
     middle = [statistics.mean(v) for v in zip(*binned)]
-    spread = [statistics.stdev(v) for v in zip(*binned)]
+    spread = [spread_of(v) for v in zip(*binned)]
     tasks = [i * size + size / 2 for i in range(len(middle))]
     ax.plot(tasks, middle, color=color, lw=2.2, label=label)
     ax.fill_between(tasks, [m - s for m, s in zip(middle, spread)],
@@ -168,7 +175,7 @@ def data_for_result_chart():
             binned = [bins(run, 5) for run in read(f"{method}_{percent}")]
             result[f"{method}_{percent}"] = {
                 "mean": [round(statistics.mean(v), 2) for v in zip(*binned)],
-                "sd": [round(statistics.stdev(v), 2) for v in zip(*binned)]}
+                "sd": [round(spread_of(v), 2) for v in zip(*binned)]}
     with open(f"{SCRIPTS}/results_data.js", "w") as file:
         file.write("const RESULTS = " + json.dumps(result) + ";\n")
 
@@ -213,12 +220,12 @@ def write_summary():
         change = [b - a for a, b in zip(first, last)]
         row = [measure, setting, method]
         for values in [first, last, change]:
-            row += [round(statistics.mean(values), 4), round(statistics.stdev(values), 4)]
+            row += [round(statistics.mean(values), 4), round(spread_of(values), 4)]
         rows.append(row)
     for percent in [100, 50, 10]:
         for method in ["backprop", "cbp"]:
             add("accuracy", f"{percent}% shuffled", method, read(f"{method}_{percent}"))
-    if os.path.exists("results/diagnostics_cbp_seed2.csv"):
+    if os.path.exists("results/diagnostics_cbp_seed0.csv"):
         for column in ["dead_percent", "weight_size", "effective_rank"]:
             for method in ["backprop", "cbp"]:
                 add(column, "100% shuffled", method, read(f"diagnostics_{method}", column))
@@ -236,5 +243,5 @@ if __name__ == "__main__":
     figure_tasks(); figure_dead_unit(); figure_score(); figure_replace(); figure_counter()
     if "diagrams" not in sys.argv:
         figure_main(); figure_extension(); data_for_result_chart(); write_summary()
-        if os.path.exists("results/diagnostics_cbp_seed2.csv"):
+        if os.path.exists("results/diagnostics_cbp_seed0.csv"):
             figure_diagnostics()
