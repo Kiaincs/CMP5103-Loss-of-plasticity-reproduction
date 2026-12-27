@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A small-scale reproduction of Loss of Plasticity in Deep Continual Learning (Dohare et al., 2024).">
 <title>Can a network keep learning? Reproducing Loss of Plasticity</title>
-<link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
 <link rel="stylesheet" href="static/css/bulma.min.css">
 <link rel="stylesheet" href="static/css/index.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -93,7 +93,7 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <div class="is-size-5 publication-authors"><span class="author-block">Bahçeşehir University<br>CMP5103 Artificial Intelligence, Fall 2026</span></div>
 <p>Code: <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction">https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction</a></p>
 <p class="print-only">Report page: <a href="https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/">https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/</a></p>
-<div class="publication-links screen-only"><span class="link-block"><a href="https://doi.org/10.1038/s41586-024-07711-7" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a></span><span class="link-block"><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a></span></div>
+<div class="publication-links screen-only"><span class="link-block"><a href="https://www.nature.com/articles/s41586-024-07711-7" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a></span><span class="link-block"><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a></span></div>
 </div></div></section>
 <nav class="toc screen-only" aria-label="Contents"><a href="#s1">Summary</a><a href="#s2">Method</a><a href="#s3">Implementation</a><a href="#s4">Results</a><a href="#s5">Extension</a><a href="#s6">Discussion</a><a href="#s7">Reproduce it</a><a href="#s8">References</a></nav>
 <section class="hero teaser"><div class="container is-max-desktop"><div class="hero-body">
@@ -110,10 +110,10 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <tr><th>Claim from the paper</th><th>What I measured (first 10 → last 10 tasks)</th><th>Verdict</th></tr>
 <tr><td>1. Normal backpropagation loses online accuracy over many tasks</td><td>84.8% → 75.5%</td><td><span class="yes">Reproduced</span></td></tr>
 <tr><td>2. Continual backpropagation does not</td><td>85.6% → 85.4%</td><td><span class="yes">Reproduced</span></td></tr>
-<tr><td>3. With normal backpropagation, dead units and weight size rise and effective rank falls</td><td>Dead units 1.9% → 15.6%, weights 0.076 → 0.148, rank 47 → 29</td><td><span class="yes">Reproduced</span> <span class="pending">(measured with 1 seed so far, two more are running)</span></td></tr>
-<tr><td>4. Continual backpropagation keeps almost no dead units, smaller weights and a higher rank</td><td>Dead units 0.2%, weights 0.060, rank 51 at the end</td><td><span class="yes">Reproduced</span> <span class="pending">(measured with 1 seed so far, two more are running)</span></td></tr>
+<tr><td>3. With normal backpropagation, dead units and weight size rise and effective rank falls</td><td>Dead units 1.9% → 15.6%, weights 0.076 → 0.148, rank 47 → 29</td><td><span class="part">Partly reproduced:</span> clear pattern, but measured in one seed only</td></tr>
+<tr><td>4. Continual backpropagation keeps almost no dead units, smaller weights and a higher rank</td><td>Dead units 0.2%, weights 0.060, rank 51 at the end</td><td><span class="part">Partly reproduced:</span> clear pattern, but measured in one seed only</td></tr>
 </table>
-<p>"Reproduced" means the same direction and pattern at a smaller scale, not the same numbers. Claims 3 and 4 are measured over 60 tasks.</p>
+<p>"Reproduced" means the same direction and pattern at a smaller scale, not the same numbers. Claims 1 and 2 use three seeds and 100 tasks. Claims 3 and 4 use one seed and 60 tasks.</p>
 
 </div>
 </div></div></div>
@@ -255,7 +255,7 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <tr><td>Replacement rate ρ</td><td>10<sup>−4</sup></td><td>10<sup>−4</sup>, 10<sup>−5</sup> and 10<sup>−6</sup></td></tr>
 <tr><td>Score decay</td><td>0.99</td><td>0.99</td></tr>
 <tr><td>Maturity threshold</td><td>100</td><td>I did not find a value stated for this experiment</td></tr>
-<tr><td>Measurements inside the network</td><td>before each of the first 60 tasks</td><td>before each of 800 tasks</td></tr>
+<tr><td>Measurements inside the network</td><td>before each of the first 60 tasks, one seed</td><td>before each of 800 tasks</td></tr>
 <tr><td>Repeats (seeds)</td><td>3</td><td>30 for the main curves</td></tr>
 </table>
 <p>The experiment is scaled down so that it runs on a free Colab CPU. The paper supports this choice: it reports that loss of plasticity is strongest in the smaller networks and that it is still there when a task has only 10,000 pictures.</p>
@@ -287,14 +287,14 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <p>The spread is also informative. In the last 10 tasks the three normal networks differ more (75.5 ± 1.1%) than the three continual ones (85.4 ± 0.1%). How much plasticity a network loses depends partly on luck.</p>
 
 <h3>What happens inside the network</h3>
-<figure><img src="static/images/diagnostics.png" alt="Dead units, weight size and effective rank over 60 tasks for both methods"><figcaption>Figure 7. Three measurements before each task, over 60 tasks. A unit counts as dead if it outputs 0 for all of 2,000 pictures from the coming task. <span class="pending">(measured with 1 seed so far, two more are running)</span></figcaption></figure>
+<figure><img src="static/images/diagnostics.png" alt="Dead units, weight size and effective rank over 60 tasks for both methods"><figcaption>Figure 7. Three measurements before each task, over 60 tasks, for one seed (seed 0). A unit counts as dead if it outputs 0 for all of 2,000 pictures from the coming task.</figcaption></figure>
 <table>
-<tr><th>Tasks 51 to 60</th><th>Normal backprop</th><th>Continual backprop</th></tr>
+<tr><th>Tasks 51 to 60, seed 0</th><th>Normal backprop</th><th>Continual backprop</th></tr>
 <tr><td>Dead units</td><td>15.6%</td><td>0.2%</td></tr>
 <tr><td>Average weight size</td><td>0.148</td><td>0.060</td></tr>
 <tr><td>Effective rank (highest possible: 100)</td><td>28.7</td><td>50.7</td></tr>
 </table>
-<p>All three symptoms from Section 2 appear with normal training, and continual backpropagation avoids them. These measurements move together with accuracy, but they do not prove which one causes the loss.</p>
+<p>All three symptoms from Section 2 appear with normal training, and continual backpropagation avoids them. I ran these measurements for one seed only, so the exact values could be different with other seeds. These measurements move together with accuracy, but they do not prove which one causes the loss.</p>
 
 <h3>My numbers next to the paper's</h3>
 <p>The paper gives these results as plots, so its values below are read from Extended Data Figs. 3 and 4 and are approximate.</p>
@@ -303,8 +303,8 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <tr><td>Normal backprop, 100 units per layer</td><td>84.8% → 75.5% in 100 tasks of 10,000 pictures</td><td>about 93% → 88% in 130 tasks of 60,000 pictures</td></tr>
 <tr><td>Normal backprop, 10,000 pictures per task</td><td>the same run, with 100 units</td><td>about 88.5% → 85% in 1,000 tasks, with 2,000 units</td></tr>
 <tr><td>Continual backprop</td><td>stays at about 85%</td><td>stays at about 95%</td></tr>
-<tr><td>Dead units, normal backprop, step size 0.01</td><td>16% after 60 tasks</td><td>about 15% after 100 tasks, about 25% after 800</td></tr>
-<tr><td>Dead units, continual backprop</td><td>0.2%</td><td>about 1%</td></tr>
+<tr><td>Dead units, normal backprop, step size 0.01</td><td>16% after 60 tasks (one seed)</td><td>about 15% after 100 tasks, about 25% after 800</td></tr>
+<tr><td>Dead units, continual backprop</td><td>0.2% after 60 tasks (one seed)</td><td>about 1%</td></tr>
 </table>
 
 </div>
@@ -341,7 +341,7 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
 <h2 id="s6" class="title is-3 has-text-centered">6. Discussion</h2>
 <div class="content page">
-<p><strong>What was reproduced.</strong> All four claims hold at this small scale. The fall is clear in every seed, and continual backpropagation removes almost all of it with a small addition to normal training.</p>
+<p><strong>What was reproduced.</strong> Claims 1 and 2 hold in all three seeds. Claims 3 and 4 show the same pattern as in the paper, but I measured them in one seed only. The fall in accuracy is clear, and continual backpropagation removes almost all of it with a small addition to normal training.</p>
 <p><strong>Why my numbers differ from the paper.</strong> My accuracy is about 10 points lower, probably mainly because the network sees 10,000 pictures per task instead of 60,000. Online accuracy counts every early mistake, so a short task gives a lower score. The paper's own 10,000-picture test also starts lower, at about 88.5%. My network also gets worse in fewer tasks. This fits the paper, where both a small network and the step size of 0.01 lose plasticity faster.</p>
 <p><strong>What was hard.</strong></p>
 <ul>
@@ -349,8 +349,8 @@ h2.title.is-3{margin-bottom:1.2rem!important}}
 <li>The network learns from one picture at a time, so a GPU does not help much and the runs take hours. Free Colab allowed only one active notebook, so I moved the runs into scripts that work in the background.</li>
 <li>My internet connection broke during the runs. Saving the result after every task to Google Drive kept the finished work safe.</li>
 </ul>
-<p><strong>Limits.</strong> I used one network size, one step size, one replacement rate and three seeds. I did not tune continual backpropagation, and I did not compare it with simpler fixes from the paper such as L2 regularization or Shrink and Perturb. Every score is online accuracy on the training pictures, as in the paper, and not accuracy on a separate test set.</p>
-<p><strong>Compute.</strong> Everything ran on the CPU of a free Google Colab machine. The 18 main runs and the extra measurements took about 10 hours of processor time in total, on two cores.</p>
+<p><strong>Limits.</strong> I used one network size, one step size, one replacement rate and three seeds, and the measurements inside the network come from a single seed. I did not tune continual backpropagation, and I did not compare it with simpler fixes from the paper such as L2 regularization or Shrink and Perturb. Every score is online accuracy on the training pictures, as in the paper, and not accuracy on a separate test set.</p>
+<p><strong>Compute.</strong> Everything ran on the CPU of a free Google Colab machine. The 18 main runs and the extra measurements took about 8 hours of processor time in total, on two cores.</p>
 
 </div>
 </div></div></div>
@@ -370,7 +370,7 @@ drive.mount("/content/drive")
 !python src/cbp_runs.py               # about 5.5 hours
 !python src/diagnostics.py backprop   # about 45 minutes
 !python src/diagnostics.py cbp        # about 1 hour</code></pre>
-<p>The result files used on this page are already in the <code>results</code> folder. This command redraws every figure and writes every number to <code>results/summary.csv</code> in about a minute:</p>
+<p>The diagnostics script runs three seeds. This page uses its first one, seed 0. The result files used on this page are already in the <code>results</code> folder. This command redraws every figure and writes every number to <code>results/summary.csv</code> in about a minute:</p>
 <pre><code>python src/make_figures.py</code></pre>
 <p>Requirements: Python 3, PyTorch, torchvision and matplotlib. All are already installed on Colab.</p>
 
