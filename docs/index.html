@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A small-scale reproduction of Loss of Plasticity in Deep Continual Learning (Dohare et al., 2024).">
+<title>Can a network keep learning? Reproducing Loss of Plasticity</title>
+<link rel="icon" type="image/x-icon" href="static/images/favicon.ico">
+<link rel="stylesheet" href="static/css/bulma.min.css">
+<link rel="stylesheet" href="static/css/index.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.page{color:#334155}
+.page h3{font-size:1.3rem;font-weight:700;margin:2.2rem 0 .7rem;color:#1e293b}
+.page h3:first-child{margin-top:0}
+.page p,.page li{font-size:1.04rem;line-height:1.75}
+.page strong{color:#1e293b}
+.page table{width:100%;font-size:.95rem;background:transparent}
+.page th,.page td{padding:.55rem .6rem;text-align:left;vertical-align:top;border-color:#e2e8f0}
+.page th{color:#1e293b}
+.page figure{margin:1.8rem 0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px}
+.page figure img{width:100%;height:auto;display:block;margin:0 auto}
+.page figure.small img{max-width:560px}
+.page figcaption{font-size:.93rem;font-style:normal;line-height:1.55;color:#64748b;margin-top:.9rem;text-align:left}
+.eq{background:#f1f5f9;border-radius:12px;padding:1rem 1.2rem;margin:1.2rem 0;font-size:1.08rem;color:#1e293b;overflow-x:auto}
+.page pre{background:#f1f5f9;color:#1e293b;border-radius:12px;padding:1rem 1.2rem;font-size:.86rem;line-height:1.6;overflow-x:auto}
+.page code{background:#f1f5f9;color:#1e293b;padding:.1em .35em;border-radius:4px}.page pre code{padding:0;background:none}
+.page a{color:#1d4ed8;text-decoration:underline}
+.yes{color:#1d7a35;font-weight:600}.part{color:#a05a00;font-weight:600}.no{color:#b3261e;font-weight:600}
+.pending{background:#fff4d6;border-radius:4px;padding:.1em .4em}
+.publication-title{font-size:2.9rem!important}
+#teaser{width:100%;max-width:860px;height:auto;aspect-ratio:860/330;display:block;margin:0 auto}
+.teaser .hero-body{padding-top:0}.teaser-text{text-align:center;max-width:700px;margin:1rem auto 0;color:#64748b}
+.tool{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+#shuffle{width:240px;height:240px;border-radius:8px;image-rendering:pixelated}
+.tool .controls{flex:1;min-width:210px}.tool input{width:100%;margin:.6rem 0 1rem}
+#score-tool{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.unit-card{border:2px solid #e2e8f0;border-radius:12px;padding:14px}.unit-card.lowest{border-color:#c8500a;background:#fdf4ee}
+.unit-card label{display:block;font-size:.88rem;margin-top:.5rem}.unit-card output{float:right;font-variant-numeric:tabular-nums}
+.unit-card input{width:100%}.page .unit-score{font-weight:600;margin:.7rem 0 0;font-size:.95rem;color:#1e293b}.lowest .unit-score{color:#a84208}
+.refs li{overflow-wrap:anywhere}
+@media(max-width:600px){.publication-title{font-size:2rem!important}.page table{font-size:.85rem}}
+@media print{.screen-only,.scroll-to-top,.copy-bibtex-btn,.teaser{display:none!important}
+.hero,.section{overflow:visible!important;background:#fff!important;border:0!important;padding:0 0 14px!important;display:block!important}
+.hero-body{padding:0 0 10px!important}.column.is-four-fifths{width:100%!important;flex:none!important}
+.teaser.hero{display:none!important}h2.title.is-3{margin-top:22px!important;margin-bottom:14px!important}.page pre,#BibTeX pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.page p,.page li{font-size:11pt;line-height:1.5}.page table{font-size:10pt}
+.page figure{border:0;padding:0;break-inside:avoid}.page tr,.eq,.page pre{break-inside:avoid}h2,h3{break-after:avoid}.publication-title{font-size:26pt!important}}
+#cbp-demo{gap:10px}#cbp-demo .legend{width:100%}
+#cbp-bars{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;width:100%}
+.cbp-unit{display:flex;flex-direction:column;align-items:center;font-size:.8rem}
+.cbp-track{height:150px;width:100%;max-width:46px;background:#f1f5f9;border-radius:6px;display:flex;align-items:flex-end;overflow:hidden}
+.cbp-fill{width:100%;background:#1b6ca8}
+.cbp-unit.dead .cbp-track{box-shadow:inset 0 0 0 2px #c8500a}.cbp-unit.dead .cbp-fill{background:#c8500a}
+.cbp-unit.new .cbp-track{box-shadow:inset 0 0 0 2px #2b8a3e}.cbp-unit.new .cbp-fill{background:#2b8a3e}
+.cbp-value{font-weight:600;margin-top:4px}.cbp-name{white-space:nowrap}
+.legend{font-size:.88rem;margin:.8rem 0}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 10px;vertical-align:-1px}
+.key.normal{background:#1b6ca8}.key.dead{background:#c8500a}.key.new{background:#2b8a3e}
+.counter-row{display:flex;align-items:center;gap:.8rem;font-size:.9rem;flex-wrap:wrap;width:100%}
+.counter-track{flex:1;min-width:120px;height:12px;background:#f1f5f9;border-radius:6px;overflow:hidden}
+#cbp-counter{height:100%;width:0;background:#1e293b}
+#cbp-note{margin:1rem 0 0;min-height:3.5em;width:100%}
+#result-chart{display:block}#result-chart svg{width:100%;height:auto;display:block;touch-action:pan-y}
+#result-chart svg text{font-size:13px;fill:#334155;font-family:Inter,sans-serif}
+.chart-tip{font-size:.95rem;min-height:3.4em;margin:.6rem 0 0}
+#result-chart button[aria-pressed=true]{background:#1e293b;color:#fff}
+@media(max-width:600px){#cbp-bars{gap:4px}.cbp-name{font-size:.66rem}}
+.print-only{display:none}
+.toc{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem 1.3rem;padding:0 1rem 1.4rem}.toc a{color:#1d4ed8;text-decoration:underline}
+@media screen{
+.hero-body{padding:2.6rem 1.5rem 1rem}.teaser .hero-body{padding-bottom:1.6rem}.section{padding:2rem 1.5rem}
+.page p{margin-bottom:.8rem}.page p,.page li{line-height:1.65}.page h3{margin:1.6rem 0 .5rem}
+.page figure{margin:1.2rem 0;padding:14px}.page figcaption{margin-top:.6rem}.page th,.page td{padding:.4rem .6rem}
+h2.title.is-3{margin-bottom:1.2rem!important}}
+@media screen and (min-width:900px){.column.is-four-fifths.wide{width:100%}
+.page figure.beside{float:right;width:46%;margin:.3rem 0 1rem 1.6rem}.page h3{clear:right}}
+@media print{.print-only{display:block}}
+</style>
+<script defer src="static/js/fontawesome.all.min.js"></script>
+<script defer src="static/js/digit.js"></script>
+<script defer src="static/js/page.js"></script>
+<script defer src="static/js/results_data.js"></script>
+<script defer src="static/js/interactive.js"></script>
+</head>
+<body>
+<button class="scroll-to-top" onclick="scrollToTop()" title="Scroll to top" aria-label="Scroll to top"><i class="fas fa-chevron-up"></i></button>
+<main>
+<section class="hero"><div class="hero-body"><div class="container is-max-desktop has-text-centered">
+<h1 class="title is-1 publication-title">Can a network keep learning?</h1>
+<p class="is-size-5" style="margin-bottom:1rem">A small-scale reproduction of <em>Loss of Plasticity in Deep Continual Learning</em> (Dohare et al., Nature 2024)</p>
+<div class="is-size-5 publication-authors"><span class="author-block"><strong><span class="pending">[Your full name]</span></strong></span></div>
+<div class="is-size-5 publication-authors"><span class="author-block">Bahçeşehir University<br>CMP5103 Artificial Intelligence, Fall 2026</span></div>
+<p>Code: <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction">https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction</a></p>
+<p class="print-only">Report page: <a href="https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/">https://kiaincs.github.io/CMP5103-Loss-of-plasticity-reproduction/</a></p>
+<div class="publication-links screen-only"><span class="link-block"><a href="https://doi.org/10.1038/s41586-024-07711-7" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fas fa-file-pdf"></i></span><span>Paper</span></a></span><span class="link-block"><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction" target="_blank" class="external-link button is-normal is-rounded is-dark"><span class="icon"><i class="fab fa-github"></i></span><span>Code</span></a></span></div>
+</div></div></section>
+<nav class="toc screen-only" aria-label="Contents"><a href="#s1">Summary</a><a href="#s2">Method</a><a href="#s3">Implementation</a><a href="#s4">Results</a><a href="#s5">Extension</a><a href="#s6">Discussion</a><a href="#s7">Reproduce it</a><a href="#s8">References</a></nav>
+<section class="hero teaser"><div class="container is-max-desktop"><div class="hero-body">
+<canvas id="teaser" role="img" aria-label="Animation of two networks over 100 tasks. Units go silent in the first network and are renewed in the second."></canvas>
+<p class="teaser-text">Illustration: with normal training, some units go silent (grey) and stay silent. Continual backpropagation finds them and gives them a fresh start (green).</p>
+</div></div></section>
+
+<section class="section hero is-light">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s1" class="title is-3 has-text-centered">1. Summary and scorecard</h2>
+<div class="content page">
+<p><span class="pending">Written when the runs finish: three sentences and the table of claims.</span></p>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s2" class="title is-3 has-text-centered">2. The method explained</h2>
+<div class="content page">
+
+<h3>The problem: a network that gets worse at learning</h3>
+<p>Most neural networks have two lives. First they are trained. Then their weights are frozen and they are used. Many real problems do not allow this, because the world keeps changing and the network should keep learning.</p>
+<p>The obvious idea is to simply never stop training. The paper shows that this fails in a surprising way. A network that is trained on one task after another slowly gets worse at learning <em>new</em> tasks. The authors call this <strong>loss of plasticity</strong>.</p>
+<p>It is easy to mix this up with a better-known problem:</p>
+<ul>
+<li><strong>Catastrophic forgetting:</strong> the network learns task 50 and becomes bad at task 1.</li>
+<li><strong>Loss of plasticity:</strong> the network reaches task 50 and can no longer learn task 50 as well as it learned task 1.</li>
+</ul>
+<p>This page is only about the second problem.</p>
+
+<p>The difference matters in practice. Forgetting can be reduced by showing old examples again. That does not help a network that has lost the ability to change. Today the usual answer is to throw the network away and train a new one on all the data, which is very expensive for large models.</p>
+
+<h3>The test: the same digits with moved pixels</h3>
+<p>To measure this we need many tasks that are all equally hard. If later tasks were harder, a falling score would tell us nothing about the network. The paper uses a neat trick called <strong>Online Permuted MNIST</strong>.</p>
+<p>MNIST contains 60,000 pictures of handwritten digits, each with 28 × 28 = 784 pixels. To make a new task, draw one random rule that moves every pixel to a new place, and apply that same rule to every picture. To us the result looks like noise. To a fully connected network it is no harder than the original, because such a network never knew which pixels were neighbours.</p>
+<figure><img src="static/images/tasks.png" alt="A handwritten 5 shown original and with 10, 50 and 100 percent of its pixels shuffled"><figcaption>Figure 1. One MNIST picture under different shuffles. The paper always shuffles all pixels (right). The two pictures in the middle are my extension in Section 5.</figcaption></figure>
+<figure class="screen-only"><div class="tool"><canvas id="shuffle" role="img" aria-label="A handwritten 5 with adjustable pixel shuffling"></canvas>
+<div class="controls"><label for="amount"><strong id="amount-label">50% of the pixels shuffled</strong></label>
+<input id="amount" type="range" min="0" max="100" step="5" value="50"><button id="new-task" class="button is-dark">New task</button></div></div>
+<figcaption>Try it: move the slider to choose how many pixels move. Every click on the button draws a new random rule, which is a new task.</figcaption></figure>
+<p>The network sees each picture once. It first guesses, we note whether the guess was right, and only then does it learn from that picture. The score for a task is the percentage of right guesses. This is called <strong>online accuracy</strong>, and it rewards learning <em>fast</em>: a network that needs a long time to adapt collects many wrong guesses on the way.</p>
+<p>So the reading is simple. If the network keeps its ability to learn, the score stays level from task to task. If the score falls, plasticity is being lost.</p>
+
+<h3>Why normal training gets stuck</h3>
+<p>Every hidden unit in the network adds up its weighted inputs and applies ReLU: a negative sum becomes 0, a positive sum passes through. Backpropagation then changes each weight in proportion to the slope at that point.</p>
+<figure class="small beside"><img src="static/images/dead_unit.png" alt="The ReLU function with a stuck point on the flat side and a live point on the rising side"><figcaption>Figure 2. On the flat side of ReLU the slope is zero, so the weights of that unit receive no update.</figcaption></figure>
+<p>Here is a small example. Suppose a unit has the weights −0.4 and −0.3 and a bias of 0, and its inputs are 1 and 1. The sum is −0.7, so the output is 0 and the slope is 0. The weight update is the learning rate times the error times 0, which is 0. Pixel values are never negative, so with these weights the sum can never become positive for <em>any</em> picture. The unit is <strong>dead</strong>, and training cannot bring it back.</p>
+<p>One dead unit does not matter. But new tasks keep pushing units around, some fall onto the flat side, and none of the first-layer ones return. The paper measures three changes that go together with the falling score:</p>
+<ol>
+<li><strong>More dead units.</strong> The network has fewer working parts than its size suggests.</li>
+<li><strong>Larger weights.</strong> A learning step of fixed size changes a large weight relatively little, and large weights are linked to slower learning.</li>
+<li><strong>Lower effective rank.</strong> The remaining units become similar to each other, so the layer carries less distinct information.</li>
+</ol>
+<p>Effective rank sounds abstract, but it answers a simple question: how many <em>different</em> signals does a layer really carry? Take a layer with two units. If both always output the same value, the second adds nothing and the effective rank is 1. If they are unrelated and equally strong, it is 2. Otherwise it lies in between. The paper calculates it from the singular values of the layer's outputs.</p>
+<p>The common thread is the starting point. A fresh network begins with small, random, varied weights, which is an excellent place to learn from. For task 50, the starting point is whatever task 49 left behind. Backpropagation uses the good random start once and never renews it.</p>
+
+<h3>The idea: keep renewing a small part of the network</h3>
+<p>Continual backpropagation keeps normal training exactly as it is and adds one small action after each step: <strong>find a unit that contributes almost nothing and give it a fresh start.</strong> The supply of random, unused units never runs out.</p>
+<p>Three questions have to be answered: which unit, how often, and how to replace it without causing damage.</p>
+
+<h3>Step 1: which unit? Give each one a score</h3>
+<p>A unit matters to the next layer only through the signal it sends, which is its output times its outgoing weights. So the paper scores a unit by the size of its output times the total size of its outgoing weights:</p>
+<div class="eq">contribution now = |output| × ( |w<sub>1</sub>| + |w<sub>2</sub>| + … + |w<sub>n</sub>| )</div>
+<figure><img src="static/images/score.png" alt="Three units with their outputs, outgoing weights and scores"><figcaption>Figure 3. A worked example. Unit A: 2 × (0.5 + 1 + 0.3) = 3.6. Unit B has large outgoing weights but outputs 0, so it sends nothing and scores 0. Unit C is active but weak: 0.4 × (0.2 + 0.1 + 0.1) = 0.16. Unit B is the one to replace.</figcaption></figure>
+<figure class="screen-only"><div id="score-tool"></div>
+<figcaption>Try it: change the outputs and weights and see which unit would be replaced.</figcaption></figure>
+<p>Unit B shows why both parts are needed. Its weights alone would make it look important. A dead unit always scores 0, so the score finds exactly the units that backpropagation cannot repair.</p>
+<p>One picture can be misleading, since a unit that detects a rare shape is silent most of the time. The score is therefore a slow running average:</p>
+<div class="eq">score ← 0.99 × score + 0.01 × contribution now</div>
+<p>Suppose unit A starts at 0 and contributes 3.6 for every picture. Its score is 0.01 × 3.6 = 0.036 after one picture, 0.99 × 0.036 + 0.036 = 0.072 after two, and 3.42 after 300. The score therefore reflects roughly the last few hundred pictures.</p>
+<p>In the paper's notation, both steps together are equation (1). Here <em>h</em> is the output of unit <em>i</em> in layer <em>l</em>, <em>w</em> are its outgoing weights and <em>η</em> = 0.99 is the decay rate:</p>
+<div class="eq">u<sub>l</sub>[i] = η × u<sub>l</sub>[i] + (1 − η) × |h<sub>l,i,t</sub>| × Σ<sub>k</sub> |w<sub>l,i,k,t</sub>|</div>
+
+<h3>Step 2: how often? Very rarely, and never too early</h3>
+<p>Replacing many units at once would wipe out what the network knows. The <strong>replacement rate</strong> ρ sets how much of a layer is renewed at each step. In my network a layer has 100 units and ρ = 0.0001, so each step should replace 100 × 0.0001 = 0.01 of a unit. A hundredth of a unit cannot be replaced, so the algorithm keeps a counter, adds 0.01 at each step, and replaces one unit when the counter reaches 1. That is about once every 100 pictures.</p>
+<figure class="small beside"><img src="static/images/counter.png" alt="A counter rising to 1 and dropping back to 0 each time a unit is replaced"><figcaption>Figure 4. The replacement counter of one layer. Nothing happens during the first 100 pictures, because no unit is old enough yet.</figcaption></figure>
+<p>There is one more trap. A new unit starts with a score of 0, so it would be the worst unit in the layer and would be replaced again at once. The <strong>maturity threshold</strong> prevents this: a unit can only be replaced after it has lived for a minimum number of steps.</p>
+
+<h3>Step 3: how? Random weights in, zero weights out</h3>
+<figure><img src="static/images/replace.png" alt="Three stages: find the least useful unit, reset it, let it learn again"><figcaption>Figure 5. Replacing one unit. Only its own connections change.</figcaption></figure>
+<ul>
+<li><strong>Incoming weights</strong> are drawn again from the distribution used at the very start. The unit now looks for a new random pattern, so it is alive and different from its neighbours.</li>
+<li><strong>Outgoing weights</strong> are set to 0. This is the clever part. The new unit sends nothing at first, so the network's answers do not suddenly become worse because of random signals.</li>
+<li><strong>Its score and age</strong> go back to 0.</li>
+</ul>
+<p>Can a unit with zero outgoing weights ever become useful? Yes. The update of an outgoing weight depends on the unit's <em>output</em>, which is not zero. Suppose the new unit outputs 1.5, the error signal of the next unit is 0.2 and the learning rate is 0.01. The outgoing weight then moves from 0 to −0.01 × 0.2 × 1.5 = −0.003 after one picture. If the new pattern helps, the weight keeps growing. If it does not, the unit stays weak and is replaced again later.</p>
+
+<h3>Putting it together</h3>
+<pre><code>for each picture:
+    guess the digit, then learn from it          (normal backpropagation)
+    for each hidden layer:
+        every unit gets one step older
+        update every unit's score                (running average)
+        counter += (number of old-enough units) × ρ
+        if counter reaches 1:
+            pick the old-enough unit with the lowest score
+            new random incoming weights, zero outgoing weights
+            score = 0, age = 0, counter −= 1</code></pre>
+
+<figure class="screen-only"><div class="tool" id="cbp-demo">
+<div id="cbp-bars"></div>
+<div class="legend"><span class="key normal"></span>score <span class="key dead"></span>nearly useless <span class="key new"></span>new and protected</div>
+<div class="counter-row"><span>Replacement counter</span><div class="counter-track"><div id="cbp-counter"></div></div><span>Pictures: <span id="cbp-pictures">0</span></span></div>
+<div class="controls"><button type="button" class="button is-dark" id="cbp-play">Play</button><button type="button" class="button" id="cbp-reset">Start again</button></div>
+<p id="cbp-note" aria-live="polite"></p></div>
+<figcaption>Try it: the algorithm running on one layer of 8 units. This is a toy simulation with invented numbers and a higher replacement rate, to show the bookkeeping. The real results are in Section 4.</figcaption></figure>
+
+<h3>Why it works</h3>
+<p>Backpropagation is good at improving units that already respond, but it cannot create variety and it cannot revive a unit that has gone silent. Continual backpropagation adds exactly these two abilities. In effect it runs a small process of variation and selection inside the network: propose random units, keep the ones that become useful, recycle the rest. It treats all three symptoms at once. Dead units score 0 and are recycled first, fresh units bring small weights, and random units differ from the others.</p>
+
+<p>Why not replace a random unit? The network has to change and stay useful at the same time. A unit with a low score sends almost nothing forward, so removing it hardly changes the answers. A random unit could be one that the network depends on.</p>
+
+<h3>The claims I test</h3>
+<ol>
+<li>With normal backpropagation, online accuracy falls over a long sequence of tasks.</li>
+<li>With continual backpropagation, online accuracy does not fall.</li>
+<li>With normal backpropagation, dead units and weight size increase and effective rank decreases.</li>
+<li>Continual backpropagation keeps almost no dead units, smaller weights and a higher effective rank.</li>
+</ol>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero is-light">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s3" class="title is-3 has-text-centered">3. Implementation</h2>
+<div class="content page">
+<p>The code uses PyTorch for the network and its gradients. The unit scores, ages, counters and resets are implemented directly in the project code. I did not use or run the authors' code.</p>
+<table>
+<tr><th>Part of the method</th><th>Where it is in the code</th></tr>
+<tr><td>Making a shuffled task</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L22">make_shuffle</a></td></tr>
+<tr><td>Network and starting weights</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L30">make_network</a></td></tr>
+<tr><td>Score of each unit (equation 1 in the paper)</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L66">replace_units, part 1</a></td></tr>
+<tr><td>Counter and maturity threshold</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L70">replace_units, part 2</a></td></tr>
+<tr><td>Resetting the least useful unit</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L74">replace_units, part 3</a></td></tr>
+<tr><td>Online training and accuracy</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L86">train_one_task</a></td></tr>
+<tr><td>Dead units, weight size, effective rank</td><td><a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/diagnostics.py#L86">measure</a></td></tr>
+</table>
+
+<h3>Settings</h3>
+<table>
+<tr><th>Setting</th><th>This project</th><th>Paper (Online Permuted MNIST)</th></tr>
+<tr><td>Hidden layers</td><td>3 layers of 100 units, ReLU</td><td>3 layers of 2,000 units; also tested 100, 1,000 and 10,000</td></tr>
+<tr><td>Pictures per task</td><td>10,000</td><td>60,000; also tested 10,000, 100,000 and 1 million</td></tr>
+<tr><td>Number of tasks</td><td>100</td><td>800; 150 in the network-size test</td></tr>
+<tr><td>Learning step size</td><td>0.01</td><td>0.01, 0.003 and 0.001</td></tr>
+<tr><td>Batch size</td><td>1 (one picture at a time)</td><td>1</td></tr>
+<tr><td>Replacement rate ρ</td><td>10<sup>−4</sup></td><td>10<sup>−4</sup>, 10<sup>−5</sup> and 10<sup>−6</sup></td></tr>
+<tr><td>Score decay</td><td>0.99</td><td>0.99</td></tr>
+<tr><td>Maturity threshold</td><td>100</td><td>I did not find a value stated for this experiment</td></tr>
+<tr><td>Repeats (seeds)</td><td>3</td><td>30 for the main curves</td></tr>
+</table>
+<p>The experiment is scaled down so that it runs on a free Colab CPU. The paper supports this choice: it reports that loss of plasticity is strongest in the smaller networks and that it is still there when a task has only 10,000 pictures.</p>
+
+<h3>Details the paper leaves open</h3>
+<ol>
+<li><strong>Maturity threshold.</strong> The paper names 1,000 or 10,000 for its other experiments. My tasks are short, so I use <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L16">100 steps</a>.</li>
+<li><strong>Bias of a reset unit.</strong> The algorithm mentions the incoming weights but not the bias. An old, strongly negative bias could leave the new unit dead, so I <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L80">set it to 0</a>.</li>
+<li><strong>Which outgoing weights enter the score.</strong> The output comes from before the learning step. I use the outgoing weights <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L100">after the learning step</a>, which follows the order of the paper's Algorithm 1.</li>
+<li><strong>When the counter triggers.</strong> The paper replaces a unit when the counter is above 1. I use <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L74">1 or more</a>. This changes the timing by at most one step.</li>
+<li><strong>Shape of the random distribution.</strong> The paper says "Kaiming" for this experiment without saying uniform or normal. I use <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L39">the uniform version</a>, and <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L78">the same limits</a> for reset units.</li>
+<li><strong>Meaning of ρ in a small network.</strong> At the same ρ, a layer of 100 units replaces units 20 times less often than a layer of 2,000. In the paper's example, ρ = 10<sup>−6</sup> with 2,000 units means one replacement per 500 pictures. My <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L14">10<sup>−4</sup></a> with 100 units means about one per 100 pictures.</li>
+<li><strong>Fair comparison.</strong> For each seed, both methods get <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L111">the same starting weights, shuffles and picture order</a>, so differences come from the method.</li>
+<li><strong>Choosing pictures.</strong> For its 10,000-picture test the paper draws pictures with replacement. I draw <a href="https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction/blob/main/src/cbp_runs.py#L89">10,000 different pictures</a> per task.</li>
+</ol>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s4" class="title is-3 has-text-centered">4. Results</h2>
+<div class="content page">
+<p><span class="pending">Written when the runs finish: the main plot, the measurements inside the network, and my numbers next to the paper.</span></p>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero is-light">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s5" class="title is-3 has-text-centered">5. Extension: how much must change?</h2>
+<div class="content page">
+<p>In the paper, a new task always moves <em>all</em> pixels. The authors vary how <em>often</em> the pixels are shuffled, but in its MNIST experiments I found no test of how <em>much</em> is shuffled. Real changes are often partial, so I asked: does a network also lose plasticity when each new task changes only 10% or 50% of the picture?</p>
+<p>Each task starts from the original picture and shuffles a random 10%, 50% or 100% of the pixel positions. Everything else stays the same.</p>
+<p><strong>What one would expect:</strong> if change itself causes the damage, a smaller change should cause a smaller loss, and continual backpropagation should help less.</p>
+<p><span class="pending">Written when the runs finish: the three plots and what they show.</span></p>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s6" class="title is-3 has-text-centered">6. Discussion</h2>
+<div class="content page">
+<p><span class="pending">Written when the runs finish: why the numbers differ from the paper, what was hard, and the compute used.</span></p>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero is-light">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s7" class="title is-3 has-text-centered">7. Reproduce it yourself</h2>
+<div class="content page">
+<p>The runs need only a CPU. The easiest way is a free <a href="https://colab.research.google.com">Google Colab</a> notebook. The three experiment scripts save their results to Google Drive, so connect it first.</p>
+<pre><code>from google.colab import drive
+drive.mount("/content/drive")
+
+!git clone https://github.com/Kiaincs/CMP5103-Loss-of-plasticity-reproduction
+%cd CMP5103-Loss-of-plasticity-reproduction
+!python src/backprop_runs.py          # about 2.5 hours
+!python src/cbp_runs.py               # about 4.5 hours
+!python src/diagnostics.py backprop   # about 45 minutes
+!python src/diagnostics.py cbp        # about 1 hour</code></pre>
+<p>The result files used on this page are already in the <code>results</code> folder. This command redraws every figure and writes every number to <code>results/summary.csv</code> in about a minute:</p>
+<pre><code>python src/make_figures.py</code></pre>
+<p>Requirements: Python 3, PyTorch, torchvision and matplotlib. All are already installed on Colab.</p>
+
+</div>
+</div></div></div>
+</section>
+
+<section class="section hero">
+<div class="container is-max-desktop" style="width:100%"><div class="columns is-centered"><div class="column is-four-fifths wide">
+<h2 id="s8" class="title is-3 has-text-centered">8. References</h2>
+<div class="content page">
+<ul class="refs">
+<li>Dohare, S., Hernandez-Garcia, J. F., Lan, Q., Rahman, P., Mahmood, A. R., &amp; Sutton, R. S. (2024). Loss of plasticity in deep continual learning. <em>Nature, 632</em>, 768–774. https://doi.org/10.1038/s41586-024-07711-7</li>
+<li>LeCun, Y., Cortes, C., &amp; Burges, C. J. C. (1998). <em>The MNIST database of handwritten digits</em> [Data set]. http://yann.lecun.com/exdb/mnist/</li>
+<li>Paszke, A., Gross, S., Massa, F., Lerer, A., Bradbury, J., Chanan, G., et al. (2019). PyTorch: An imperative style, high-performance deep learning library. <em>Advances in Neural Information Processing Systems, 32</em>.</li>
+<li>Horwitz, E. <em>Academic project page template</em> [Computer software]. GitHub. https://github.com/eliahuhorwitz/Academic-project-page-template (page styles, CC BY-SA 4.0)</li>
+</ul>
+</div>
+</div></div></div>
+</section>
+
+</main>
+<footer class="footer"><div class="container"><div class="columns is-centered"><div class="column is-8"><div class="content"><p>This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a>, which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page. This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative Commons Attribution-ShareAlike 4.0 International License</a>.</p></div></div></div></div></footer>
+</body>
+</html>
